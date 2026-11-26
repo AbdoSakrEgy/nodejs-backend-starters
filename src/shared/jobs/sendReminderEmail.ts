@@ -19,16 +19,14 @@ import { logger } from "../../config/logger.js";
  * Example: "0 0 * * *" = every day at midnight
  */
 
-export const registerJobs = (): void => {
+export const sendReminderEmail = (): void => {
   // Example: cleanup expired sessions every day at 2 AM
   cron.schedule("0 2 * * *", async () => {
     try {
-      logger.info("Running: cleanup expired sessions");
-      // await cleanupExpiredSessions();
+      // logic ...
+      logger.info("Cron job success: sendReminderEmail");
     } catch (error) {
-      logger.error(error, "Cron job failed: cleanup expired sessions");
+      logger.error(error, "Cron job failed: sendReminderEmail");
     }
   });
-
-  logger.info("⏰ Cron jobs registered");
 };

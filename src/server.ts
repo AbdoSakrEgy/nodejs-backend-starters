@@ -3,7 +3,7 @@ import app from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { connectDatabase } from "./DB/database.js";
-import { registerJobs } from "./shared/jobs/register.jobs.js";
+import { sendReminderEmail } from "./shared/jobs/sendReminderEmail.js";
 import { socketIoServer } from "./shared/utils/socketio/socket.io.server.js";
 
 /**
@@ -26,7 +26,7 @@ const startServer = async (): Promise<void> => {
     // 1. Connect to database
     await connectDatabase();
     // 2. Run all cron jobs
-    registerJobs();
+    sendReminderEmail();
     // 3. Start listening
     server.listen(env.PORT, () => {
       logger.info(`🚀 Server running on port ${env.PORT} [${env.NODE_ENV}]`);

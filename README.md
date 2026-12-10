@@ -1,16 +1,17 @@
-# 🏗️ Node.js + Express + TypeScript — Production Starter Template
+# 🏗️ Express Feature-Based Backend Starter
 
-A clean, scalable, production-ready backend starter template designed for reuse across enterprise-level projects.
+A Node.js backend starter using Express and TypeScript. Routes, controllers, services, and validators are grouped by feature under `src/modules/`.
 
 ## ⚡ Quick Start
 
 ```bash
 # 1. Clone and install
+git clone --branch express-feature-based --single-branch https://github.com/AbdoSakrEgy/nodejs-backend-starters.git express-feature-based
+cd express-feature-based
 pnpm install
 
 # 2. Set up environment variables
-cp .env.example .env
-# Edit .env with your actual values
+# Create .env using the settings in src/config/env.ts
 
 # 3. Start development server
 pnpm dev

@@ -1,5 +1,10 @@
 import { cloudinaryConfig } from "./cloudinary.config.js";
 import { env } from "../../../config/env.js";
+import { pipeline } from "node:stream/promises";
+import { createReadStream } from "node:fs";
+import type { UploadApiResponse } from "cloudinary";
+import { Readable } from "node:stream";
+import axios from "axios";
 
 // ============================ uploadSingleFile ============================
 export const uploadSingleFile = async ({
@@ -77,4 +82,68 @@ export const deleteFolder = async ({
   await cloudinaryConfig().api.delete_folder(
     `${env.APP_NAME}/${storagePathOnCloudinary}`,
   );
+};
+
+// ============================ uploadStreamSingleFile ============================
+export const uploadStreamSingleFile = async ({
+  fileLocation,
+  storagePathOnCloudinary = `${env.APP_NAME}`,
+}: {
+  fileLocation: string;
+  storagePathOnCloudinary?: string;
+}): Promise<UploadApiResponse> => {
+  // create new promise because (.upload_stream) don't return promis like (.upload) but return  (writable stream)
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinaryConfig().uploader.upload_stream(
+      {
+        folder: `${env.APP_NAME}/${storagePathOnCloudinary}`,
+        resource_type: "auto",
+      },
+      (error, result) => {
+        // Callback that receives the upload result
+        if (error) {
+          // If an error occurs during upload
+          reject(error); // Reject the Promise
+          return;
+        }
+        if (!result) {
+          // If no result is returned
+          reject(new Error("Cloudinary upload failed"));
+          return;
+        }
+        resolve(result); // If upload succeeds, return the file details
+      },
+    );
+
+    pipeline(
+      createReadStream(fileLocation), // Readable Stream that reads the file gradually from Disk
+      uploadStream, // Writable Stream that receives the data and uploads it to Cloudinary
+    ).catch(reject);
+  });
+};
+
+// ============================ getCloudinaryStream ============================
+export const getCloudinaryStream = async (url: string) => {
+  // Parse the URL to validate its protocol and hostname
+  const parsedUrl = new URL(url);
+  // Allow only HTTPS Cloudinary URLs
+  if (
+    parsedUrl.protocol !== "https:" ||
+    !(
+      parsedUrl.hostname === "res.cloudinary.com" ||
+      parsedUrl.hostname.endsWith(".res.cloudinary.com")
+    )
+  ) {
+    throw new Error("Invalid Cloudinary URL");
+  }
+
+  const response = await axios.get<Readable>(url, {
+    // Return the response as a (Readable Stream) instead of loading the entire file into memory
+    responseType: "stream",
+  });
+
+  return {
+    stream: response.data, // The (Readable Stream) containing the downloaded file
+    contentType: response.headers["content-type"], // The file MIME type (e.g. image/jpeg or application/pdf)
+  };
 };

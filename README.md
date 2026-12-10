@@ -4,14 +4,20 @@ This TypeScript backend runs Nest on Express. Each feature owns its controller, 
 
 ## Run locally
 
-Use Node.js 22.13 or newer and pnpm 11.4. From the project directory run:
+Use Node.js 22.13 or newer and pnpm 11.4. Start MongoDB locally or have a MongoDB connection URI ready.
 
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-```
+1. From the project directory, install dependencies with `pnpm install --frozen-lockfile`.
+2. Set these values in a local `.env` in the project root.
 
-Create a local `.env` with distinct `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values and set `CRYPTO_SECRET_KEY` for encryption. Keep those values across restarts. Open `http://localhost:5000/api/v1/health` to check the service.
+   | Setting | Value |
+   | --- | --- |
+   | `MONGOOSE_URI` | MongoDB URI including the database name, such as `mongodb://127.0.0.1:27017/nestjs-express-feature-based` |
+   | `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` | Two different secret values. Keep them across restarts. |
+   | `PORT` | Optional HTTP port. Defaults to `5000`. If that port is in use, set `PORT=5001` or choose another available port. |
+   | `CRYPTO_SECRET_KEY` | Required when using the encryption helpers. Keep it to decrypt existing data. |
+
+3. Run `pnpm dev`.
+4. Check the service at `http://localhost:5000/api/v1/health`. Use your configured port if you set `PORT`.
 
 | Command | Purpose |
 | --- | --- |
@@ -19,6 +25,26 @@ Create a local `.env` with distinct `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`
 | `pnpm test` | Build and run the HTTP, database, Socket.IO and integration tests |
 | `pnpm build` | Compile into `dist/` |
 | `pnpm start` | Start the compiled server |
+
+## Project structure
+
+```text
+src/
+├── main.ts                  # Application setup and startup
+├── app.module.ts            # ConfigModule, MongoDB connection and feature registration
+├── app.controller.ts        # Application greeting
+├── app.controller.spec.ts   # Greeting unit test
+├── app.service.ts           # Greeting service
+├── config/                  # Environment settings and logging
+├── DB/
+│   └── models/              # Mongoose schema definitions
+├── middlewares/             # Request logging, rate limits and upload configuration
+├── modules/
+│   ├── auth/                # Registration, login and refresh tokens
+│   ├── health/              # Health endpoint
+│   └── user/                # User endpoints and repository
+└── shared/                  # Guards, pipes, filters and integrations
+```
 
 ## HTTP API
 
@@ -37,7 +63,14 @@ Paths are relative to `/api/v1`. Send an access token as `Authorization: Bearer 
 | `PATCH /users/:id` | Profile owner or admin/superadmin | Optional `name`, `email` |
 | `DELETE /users/:id` | Admin or superadmin | Deactivates the account |
 
-The Nest starter loads .env through ConfigModule and connects through MongooseModule. Set MONGOOSE_URI to your MongoDB connection string including the database name, for example mongodb://127.0.0.1:27017/nestjs-express-feature-based. The user schema lives in src/DB/models/user.model.ts. Passwords are hashed with bcrypt. Public registration assigns the user role. To provision the first administrator, register the account, then run db.users.updateOne({ email: "your-address@example.com" }, { $set: { role: "admin" } }) in that database.
+The user schema lives in `src/DB/models/user.model.ts`. Passwords are hashed with bcrypt. Public registration assigns the `user` role. To provision the first administrator, register the account, then run this command in the database named in `MONGOOSE_URI`.
+
+```javascript
+db.users.updateOne(
+  { email: "your-address@example.com" },
+  { $set: { role: "admin" } },
+)
+```
 
 ## Shared services
 
